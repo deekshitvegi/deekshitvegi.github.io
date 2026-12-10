@@ -1,0 +1,877 @@
+/* Cascade layer order: reset lowest, then Tailwind/Quanta base, then
+ * components and finally utilities — so Quanta's q-* utilities (e.g.
+ * q-button-*) always win over global element resets. */
+@layer reset, theme, base, components, utilities;
+
+@import "tailwindcss" source(none);
+@source "../src";
+@source "../packages/quanta/src";
+@import "@higgsfield/quanta/tailwind.css";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where([data-theme="default-dark"], [data-theme="default-dark"] *));
+
+/*
+ * Quanta is the visual source of truth. This file imports Quanta's Tailwind
+ * entry once; that entry brings in primitives, semantic theme variables,
+ * typography, z-index, border-width, and q-* component utilities.
+ *
+ * Generated app layout should use normal Tailwind spacing (`p-4`, `gap-2`,
+ * `mt-6`, `h-10`) and Quanta semantic utilities for color/type
+ * (`bg-q-background-primary`, `text-q-body-md-regular`). Do not use old numeric
+ * token classes such as `px-400` / `gap-200`, and do not reach for raw
+ * q-spacing vars in app code. Quanta component internals own their q-* classes.
+ *
+ * The `--spacing: 0.25rem` restoration keeps native Tailwind layout utilities
+ * stable for generated apps and legacy scaffold components. The inline theme
+ * aliases below keep shadcn-style imports rendering while new UI migrates to
+ * Quanta components.
+ */
+@theme {
+  --spacing: 0.25rem;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+
+  --color-background: var(--hf-color-background-primary);
+  --color-foreground: var(--hf-color-text-primary);
+  --color-card: var(--hf-color-background-secondary);
+  --color-card-foreground: var(--hf-color-text-primary);
+  --color-popover: var(--hf-color-background-secondary);
+  --color-popover-foreground: var(--hf-color-text-primary);
+  --color-primary: var(--hf-color-button-brand);
+  --color-primary-foreground: var(--hf-color-button-label-brand);
+  --color-secondary: var(--hf-color-background-secondary);
+  --color-secondary-foreground: var(--hf-color-text-primary);
+  --color-muted: var(--hf-color-background-tertiary);
+  --color-muted-foreground: var(--hf-color-text-secondary);
+  --color-accent: var(--hf-color-overlay-hover);
+  --color-accent-foreground: var(--hf-color-text-primary);
+  --color-destructive: var(--hf-color-state-error-bg);
+  --color-destructive-foreground: var(--hf-color-state-error-fg);
+  --color-border: var(--hf-color-border-default);
+  --color-input: var(--hf-color-border-default);
+  --color-ring: var(--hf-color-border-focus);
+  --color-ring-offset-background: var(--hf-color-background-primary);
+
+  --color-chart-1: var(--hf-color-lime-500);
+  --color-chart-2: var(--hf-color-pink-500);
+  --color-chart-3: var(--hf-color-blue-500);
+  --color-chart-4: var(--hf-color-yellow-500);
+  --color-chart-5: var(--hf-color-purple-500);
+
+  --color-sidebar: var(--hf-color-background-secondary);
+  --color-sidebar-foreground: var(--hf-color-text-primary);
+  --color-sidebar-primary: var(--hf-color-button-brand);
+  --color-sidebar-primary-foreground: var(--hf-color-button-label-brand);
+  --color-sidebar-accent: var(--hf-color-overlay-hover);
+  --color-sidebar-accent-foreground: var(--hf-color-text-primary);
+  --color-sidebar-border: var(--hf-color-border-default);
+  --color-sidebar-ring: var(--hf-color-border-focus);
+}
+
+:root {
+  --radius: 0.625rem;
+}
+
+/* ============================================================
+   VKT SERVICES — theme tokens (dark default / light via .theme-light)
+   Brand: #B01E24 red on black & white base. Liquid-glass material.
+   ============================================================ */
+:root,
+.theme-dark {
+  /* Liquid Glass tint level (multiplies every glass alpha; lower = clearer) */
+  --vkt-glass: 0.65;
+  --vkt-bg: #0a0a0b;
+  --vkt-bg-elevated: #131315;
+  --vkt-text: #f5f5f6;
+  /* Secondary tiers sit ON refracting glass, where busy content shows through.
+     Raised from 0.62/0.38 — at those values labels dissolved into whatever was
+     passing behind the panel. Contrast only; the glass itself is unchanged. */
+  --vkt-text-muted: rgba(245, 245, 246, 0.76);
+  --vkt-text-faint: rgba(245, 245, 246, 0.56);
+  --vkt-red: #b01e24;
+  --vkt-red-hot: #e03a41;
+  --vkt-red-soft: rgba(176, 30, 36, 0.16);
+  /* Eyebrow / section-label / card-icon accent. This used to be brand red on
+     every section heading and every card icon, which made red read as
+     decoration rather than emphasis and gave the whole site a uniform tint.
+     Red is now reserved for things that actually ACT: primary buttons, the
+     active tab, focus rings, destructive states. */
+  --vkt-eyebrow: rgba(245, 245, 246, 0.58);
+  --vkt-line: rgba(245, 245, 246, 0.09);
+
+  /* liquid glass — dark calibration.
+     --vkt-glass is the iOS-27-style user transparency control (set by the
+     GlassControl slider, persisted in localStorage): 0.4 ultra clear → 1.5
+     fully tinted, 1 = designed default. */
+  --glass-bg: rgba(19, 19, 21, calc(0.3 * var(--vkt-glass, 1)));
+  --glass-bg-strong: rgba(19, 19, 21, min(0.96, calc(0.46 * var(--vkt-glass, 1))));
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-specular: rgba(255, 255, 255, 0.28);
+  --glass-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    0 32px 80px rgba(0, 0, 0, 0.35);
+  --glass-glow: 0 0 0 rgba(0, 0, 0, 0);
+  --hero-veil: rgba(10, 10, 11, 0.34);
+  --hero-fade: rgba(10, 10, 11, 1);
+}
+
+.theme-light {
+  /* Page sits a step darker than the cards so white glass panels read as
+     panels (Apple-style "white on gray") instead of white-on-white mush. */
+  --vkt-bg: #ededf0;
+  --vkt-bg-elevated: #ffffff;
+  --vkt-text: #111113;
+  --vkt-text-muted: rgba(17, 17, 19, 0.74);
+  --vkt-text-faint: rgba(17, 17, 19, 0.56);
+  --vkt-red: #b01e24;
+  --vkt-red-hot: #c92830;
+  --vkt-red-soft: rgba(176, 30, 36, 0.12);
+  --vkt-eyebrow: rgba(17, 17, 19, 0.58);
+  --vkt-line: rgba(17, 17, 19, 0.13);
+
+  /* liquid glass — light calibration: brighter + more opaque than the page
+     so panels separate; crisper border and slightly deeper shadows */
+  --glass-bg: rgba(255, 255, 255, calc(0.42 * var(--vkt-glass, 1)));
+  --glass-bg-strong: rgba(255, 255, 255, min(0.97, calc(0.6 * var(--vkt-glass, 1))));
+  --glass-border: rgba(17, 17, 19, 0.1);
+  --glass-specular: rgba(255, 255, 255, 0.98);
+  --glass-shadow:
+    0 1px 2px rgba(17, 17, 19, 0.07),
+    0 12px 32px rgba(17, 17, 19, 0.11),
+    0 32px 80px rgba(17, 17, 19, 0.09);
+  --glass-glow: 0 0 0 rgba(0, 0, 0, 0);
+  --hero-veil: rgba(237, 237, 240, 0.18);
+  --hero-fade: rgba(237, 237, 240, 1);
+}
+
+.theme-light {
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    background-color: var(--vkt-bg);
+    color: var(--vkt-text);
+    color-scheme: dark;
+  }
+
+  html.theme-light {
+    color-scheme: light;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--vkt-bg);
+    color: var(--vkt-text);
+    font-family:
+      "Inter", "Inter Variable", ui-sans-serif, system-ui, -apple-system,
+      "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition:
+      background-color 0.45s ease,
+      color 0.45s ease;
+  }
+
+  /* phones + tablets (below lg): reserve space beneath the floating glass tab
+     bar so the footer and end-of-page content are never hidden behind it */
+  @media (max-width: 1023px) {
+    body {
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+    }
+  }
+
+  * {
+    border-color: var(--vkt-line);
+  }
+
+  ::selection {
+    background: var(--vkt-red);
+    color: #fff;
+  }
+}
+
+@layer components {
+  /* ---- Liquid Glass material (Apple-style, VKT red calibration) ---- */
+  .glass {
+    /* Liquid glass, not frosted glass: the backdrop stays LEGIBLE through the
+       panel (light blur only, saturation lift), the tint is translucent, and
+       the rim carries a faint chromatic fringe. Heavy 24px blur was the old
+       "regular blur" look the user rejected. */
+    position: relative;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(6px) saturate(1.7) brightness(1.03);
+    backdrop-filter: blur(6px) saturate(1.7) brightness(1.03);
+    border: 1px solid var(--glass-border);
+    border-radius: 26px;
+    box-shadow:
+      var(--glass-shadow),
+      inset 0 1px 1px rgba(255, 255, 255, 0.18),
+      inset 2px 0 3px -1px rgba(255, 138, 138, 0.1),
+      inset -2px 0 3px -1px rgba(138, 196, 255, 0.1);
+  }
+
+  .glass::before {
+    /* 1px specular highlight on the top edge */
+    content: "";
+    position: absolute;
+    inset: 0 12px auto 12px;
+    height: 1px;
+    border-radius: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--glass-specular) 30%,
+      var(--glass-specular) 70%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .glass-strong {
+    background: var(--glass-bg-strong);
+  }
+
+  /* LEGIBILITY HALO — the fix for "text over liquid glass is hard to read".
+     Only the surfaces that actually refract get it (.glass-ios bars/panels and
+     .glass-strong panels), never ordinary cards. A soft same-as-background
+     shadow sits directly behind the glyphs, so letters keep their contrast no
+     matter what content is passing behind the panel. This is what iOS does for
+     text over dynamic backdrops: it changes NOTHING about the glass material,
+     the transparency or the refraction — it only thickens the text's own
+     contrast against whatever shows through. */
+  .glass-ios,
+  .glass-strong {
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.5),
+      0 0 6px rgba(0, 0, 0, 0.3);
+  }
+  .theme-light .glass-ios,
+  .theme-light .glass-strong {
+    text-shadow:
+      0 1px 2px rgba(255, 255, 255, 0.85),
+      0 0 6px rgba(255, 255, 255, 0.6);
+  }
+  /* Solid-filled controls (brand buttons, the active pill) sit on their own
+     opaque colour and need no halo — it would only muddy them. */
+  .glass-ios .no-halo,
+  .glass-strong .no-halo,
+  .glass-ios button[style*="var(--vkt-red)"],
+  .glass-strong button[style*="var(--vkt-red)"],
+  .glass-ios a[style*="var(--vkt-red)"],
+  .glass-strong a[style*="var(--vkt-red)"] {
+    text-shadow: none;
+  }
+
+  /* ---------------- home photographic hero ---------------- */
+
+  /* Each scroll stage is a full-bleed still. `cover` plus a low focal point
+     keeps the subject framed at any aspect, so the wide plates crop sensibly on
+     phones; the hero stage additionally swaps to a purpose-shot tall version.
+     scale() is driven per frame by the ken-burns loop, so transform must not be
+     set here. */
+  .hero-shot {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center 62%;
+    background-repeat: no-repeat;
+    will-change: transform, opacity;
+    transform-origin: center 62%;
+  }
+  .hero-shot--shot-hero {
+    background-image: url("/assets/hero/shot-hero-wide-dark.jpg");
+  }
+  .hero-shot--shot-detail {
+    background-image: url("/assets/hero/shot-detail-wide-dark.jpg");
+  }
+  .hero-shot--shot-range {
+    background-image: url("/assets/hero/shot-range-wide-dark.jpg");
+  }
+  .theme-light .hero-shot--shot-hero {
+    background-image: url("/assets/hero/shot-hero-wide-day.jpg");
+  }
+  .theme-light .hero-shot--shot-detail {
+    background-image: url("/assets/hero/shot-detail-wide-day.jpg");
+  }
+  .theme-light .hero-shot--shot-range {
+    background-image: url("/assets/hero/shot-range-wide-day.jpg");
+  }
+  @media (max-aspect-ratio: 85/100) {
+    .hero-shot--shot-hero {
+      background-image: url("/assets/hero/shot-hero-tall-dark.jpg");
+    }
+  }
+
+  /* The scroll-scrubbed film. It replaces the three stills, but ONLY for the
+     landscape dark presentation it was actually cut for — everything else keeps
+     the stills until its own version exists. Gate is a single media query so
+     there is exactly one place to widen when the other cuts land.
+
+     Not `display:none` on the video: a hidden element may never fetch or decode,
+     and the scrub needs frames ready. It is layered under the stills instead,
+     and the stills lift off it when the film is in play. */
+  .hero-film-video {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    object-position: center 62%;
+    opacity: 0;
+    z-index: 0;
+  }
+  /* No media query decides this any more. There are now four cuts (wide/tall x
+     dark/day), so the film is available everywhere and the only question is
+     whether the chosen file actually loaded. That is a runtime fact, not a
+     viewport fact, so the component sets `.hero-film--film-on` once the video
+     reports a usable duration and the stills lift off only then. A missing or
+     failed file therefore degrades to the stills on its own, with no gate to
+     keep in sync — an earlier aspect-ratio gate silently swapped the hero back
+     to the stills on merely tall-ish windows and read as the old site
+     returning. */
+  .hero-film--film-on .hero-film-video {
+    opacity: 1;
+  }
+  .hero-film--film-on .hero-shot {
+    opacity: 0 !important;
+  }
+
+  /* Veil: holds the type legible over photography without washing the image
+     out. Heavier top and bottom, where the wordmark and the copy sit.
+
+     The lower ramp starts at 38%, not 46%. The copy block sits around 55-65% of
+     the frame, which the old curve left almost completely clear — fine over the
+     dark cut, unreadable over the daylight one. */
+  .hero-film-veil {
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.12) 26%, rgba(0, 0, 0, 0.06) 34%, rgba(0, 0, 0, 0.44) 52%, rgba(0, 0, 0, 0.62) 62%, rgba(0, 0, 0, 0.74) 82%, rgba(0, 0, 0, 0.88) 100%),
+      radial-gradient(120% 80% at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.42) 100%);
+  }
+  /* Light theme needs MORE scrim, not less. Dark text on a pale, bright,
+     high-detail daylight frame has far less inherent separation than light text
+     on a near-black one, so the same curve that works in dark mode leaves the
+     copy sitting in mush. */
+  /* Light runs well BELOW the dark curve — about 43% of its alphas. Equal alpha
+     is not equal perceived masking: white at 0.62 over a bright daylight frame
+     sits close to the image's own luminance so the midtones collapse, while
+     black at 0.62 over a near-black frame still lets highlights punch through.
+     Earlier passes ran light heavier than dark, then matched it, then removed
+     it entirely; with it off the copy fell to ~1.1:1 against dark stones behind
+     it. This is the middle ground: the moss and stones keep their detail and
+     the type still clears the floor. */
+  .theme-light .hero-film-veil {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.27) 0%, rgba(255, 255, 255, 0.05) 26%, rgba(255, 255, 255, 0.03) 34%, rgba(255, 255, 255, 0.19) 52%, rgba(255, 255, 255, 0.27) 62%, rgba(255, 255, 255, 0.33) 82%, rgba(255, 255, 255, 0.4) 100%),
+      radial-gradient(120% 80% at 50% 50%, transparent 55%, rgba(255, 255, 255, 0.16) 100%);
+  }
+
+  /* Legibility halo on the hero copy — the same tool the glass surfaces use,
+     applied here because the backdrop is photography rather than a material.
+     The halo is painted in the BACKGROUND colour, so it reads as the type
+     pushing the image away from itself rather than as a drop shadow. Fixing the
+     text this way keeps the photograph at full strength, which is the whole
+     point of the opening. */
+  .hero-film-copy {
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.55),
+      0 2px 14px rgba(0, 0, 0, 0.45);
+  }
+  .theme-light .hero-film-copy {
+    text-shadow:
+      0 1px 2px rgba(255, 255, 255, 0.9),
+      0 0 12px rgba(255, 255, 255, 0.75);
+  }
+  /* Solid brand-filled controls sit on their own colour and must opt out, or
+     the halo bleeds a pale rim around the label. Mirrors `.no-halo` elsewhere. */
+  .hero-film-copy a[class*="text-white"],
+  .hero-film-copy .no-halo {
+    text-shadow: none;
+  }
+
+  .hero-wordmark {
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
+  }
+  .theme-light .hero-wordmark {
+    text-shadow: 0 2px 20px rgba(255, 255, 255, 0.8);
+  }
+
+  /* The hero kicker is 11px and tracked wide, so it needs the full 4.5:1. The
+     hot red clears that against the dark cut but measured 4.31:1 against the
+     pale daylight one; the deeper brand red takes it to 5.4:1. Both are the
+     established palette, so nothing new is introduced. */
+  .hero-film-kicker {
+    color: var(--vkt-eyebrow);
+  }
+
+  /* The headline. A high-contrast serif, tracked tight and set very large, so
+     the photograph reads through and around it like the reference. */
+  .hero-wordmark {
+    font-family: "Playfair Display", "Times New Roman", ui-serif, Georgia, serif;
+    font-weight: 500;
+    font-size: clamp(3.2rem, 15vw, 13rem);
+    line-height: 0.84;
+    letter-spacing: -0.015em;
+    color: var(--vkt-text);
+    text-shadow: 0 8px 60px rgba(0, 0, 0, 0.6);
+  }
+  .theme-light .hero-wordmark {
+    text-shadow: 0 8px 60px rgba(255, 255, 255, 0.75);
+  }
+
+  /* ---------------- home teardown hero ---------------- */
+
+  /* Photographic forest-floor backdrop. Four plates cover both themes and both
+     orientations for ~460KB total — the same coverage as a scrubbed frame
+     sequence would need ~100MB+ for, which is why the handset itself is live 3D
+     over this rather than pre-rendered video. A colour underlay paints first so
+     the section never flashes white while the plate decodes.
+     Landscape is the default; the portrait plate takes over below the aspect
+     breakpoint so phones get a composed shot instead of a cropped one. */
+  .teardown-sky {
+    background-color: #05070a;
+    background-image: url("/assets/hero/moss-dark-wide.jpg");
+    background-size: cover;
+    background-position: center 62%;
+  }
+  .theme-light .teardown-sky {
+    background-color: #dfe6e2;
+    background-image: url("/assets/hero/moss-day-wide.jpg");
+  }
+  @media (max-aspect-ratio: 85/100) {
+    .teardown-sky {
+      background-image: url("/assets/hero/moss-dark-tall.jpg");
+    }
+    .theme-light .teardown-sky {
+      background-image: url("/assets/hero/moss-day-tall.jpg");
+    }
+  }
+
+  /* Vignette + floor haze that sits over the canvas so the handset feels lit
+     inside the scene rather than pasted on top of it. */
+  .teardown-veil {
+    pointer-events: none;
+    background:
+      radial-gradient(110% 75% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.55) 100%),
+      linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, transparent 22%, transparent 72%, rgba(0, 0, 0, 0.6) 100%);
+  }
+  .theme-light .teardown-veil {
+    background:
+      radial-gradient(110% 75% at 50% 45%, transparent 45%, rgba(30, 40, 30, 0.2) 100%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, transparent 22%, transparent 72%, rgba(255, 255, 255, 0.45) 100%);
+  }
+
+  /* Model name plates under each unit in the hero lineup. */
+  .lineup-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    white-space: nowrap;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--vkt-text);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+    transition: opacity 0.4s ease;
+    will-change: transform, opacity;
+  }
+  .theme-light .lineup-label {
+    text-shadow: 0 2px 10px rgba(255, 255, 255, 0.8);
+  }
+  .lineup-kind {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    color: var(--vkt-red-hot);
+  }
+
+  /* Part call-outs, positioned from projected 3D coordinates each frame. */
+  .teardown-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    /* hidden until the render loop places it in its progress window — without
+       this they all flash on at 0% before the first frame runs */
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.7rem 0.3rem 0.45rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    color: var(--vkt-text);
+    background: rgba(10, 12, 14, 0.55);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    backdrop-filter: blur(10px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    transition: opacity 0.35s ease;
+    will-change: transform, opacity;
+  }
+  .theme-light .teardown-label {
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 0 0 1px rgba(17, 17, 19, 0.12);
+  }
+  .teardown-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--vkt-red-hot);
+    box-shadow: 0 0 8px var(--vkt-red-hot);
+  }
+
+  /* Small interactive chips sitting ON a liquid-glass panel: they need their
+     own micro-blur + tint or the content refracting through the panel shows
+     crisply behind their label and kills legibility. */
+  .glass-chip {
+    -webkit-backdrop-filter: blur(10px) saturate(1.5);
+    backdrop-filter: blur(10px) saturate(1.5);
+    background: rgba(19, 19, 21, 0.35);
+  }
+  .theme-light .glass-chip {
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  .glass-glow {
+    box-shadow: var(--glass-shadow), var(--glass-glow);
+  }
+
+  /* tilt-capable card: children get lifted in Z */
+  .tilt-card {
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .tilt-card > * {
+    transform: translateZ(24px);
+  }
+
+  /* underline-draw inline link */
+  .link-draw {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--vkt-text);
+  }
+  .link-draw::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -3px;
+    width: 100%;
+    height: 1.5px;
+    background: var(--vkt-red);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .link-draw:hover::after {
+    transform: scaleX(1);
+  }
+
+  /* shimmer skeleton loader */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background: var(--vkt-red-soft);
+  }
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.12),
+      transparent
+    );
+    animation: shimmer-sweep 1.6s infinite;
+  }
+  @keyframes shimmer-sweep {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  /* radar sweep (hero logo) */
+  @keyframes radar-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes ping-ring {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+
+  /* theme-swapped imagery: .img-dark shows in dark mode, .img-light in light */
+  .img-dark {
+    display: block;
+  }
+  .img-light {
+    display: none;
+  }
+  .theme-light .img-dark {
+    display: none;
+  }
+  .theme-light .img-light {
+    display: block;
+  }
+
+  /* ---- iOS-27-style Liquid Glass (tab bar material) ----
+     Heavier diffusion of the content behind it (blur + saturate + brightness),
+     a crisp refractive rim (gradient border via mask), and a soft top sheen. */
+  .glass-ios {
+    position: relative;
+    background:
+      linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.07),
+        rgba(255, 255, 255, 0.02) 40%,
+        rgba(255, 255, 255, 0.06)
+      ),
+      var(--glass-bg);
+    -webkit-backdrop-filter: blur(28px) saturate(1.85) brightness(1.06);
+    backdrop-filter: blur(28px) saturate(1.85) brightness(1.06);
+    border-radius: 999px;
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.25),
+      0 16px 40px rgba(0, 0, 0, 0.35),
+      inset 0 1px 1px rgba(255, 255, 255, 0.26),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.07),
+      inset 1px 0 1px rgba(255, 255, 255, 0.09),
+      inset -1px 0 1px rgba(255, 255, 255, 0.09);
+  }
+  /* refractive rim: 1px gradient border that reads like a lensed glass edge */
+  /* Edge refraction / dispersion on the BARS.
+     Real per-pixel refraction lives on the tab pill (see liquid-lens.tsx:
+     modern Chromium honours SVG filters in backdrop-filter; Safari/Firefox
+     don't). The bars themselves get the cheap physical cue instead: at a
+     curved glass edge light compresses and the colour channels separate, so
+     the rim carries a warm fringe on one side, a cool fringe on the other,
+     and a tighter inner lens line. Subtle by design; it should read as glass,
+     not as a coloured border. */
+  .glass-ios {
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.25),
+      0 16px 40px rgba(0, 0, 0, 0.35),
+      inset 0 1px 1px rgba(255, 255, 255, 0.26),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.07),
+      /* chromatic dispersion at the rim */
+      inset 2px 0 3px -1px rgba(255, 138, 138, 0.16),
+      inset -2px 0 3px -1px rgba(138, 196, 255, 0.16),
+      /* the lens edge itself: background compressing into the curve */
+      inset 0 0 12px -4px rgba(255, 255, 255, 0.28);
+  }
+  .theme-light .glass-ios {
+    box-shadow:
+      0 2px 8px rgba(17, 17, 19, 0.08),
+      0 16px 40px rgba(17, 17, 19, 0.12),
+      inset 0 1px 1px rgba(255, 255, 255, 0.9),
+      inset 2px 0 3px -1px rgba(214, 88, 88, 0.14),
+      inset -2px 0 3px -1px rgba(88, 150, 214, 0.14),
+      inset 0 0 12px -4px rgba(255, 255, 255, 0.7);
+  }
+
+  .glass-ios::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.5),
+      rgba(255, 255, 255, 0.07) 30%,
+      rgba(255, 255, 255, 0.03) 60%,
+      rgba(255, 255, 255, 0.2)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  /* soft specular sheen washing down from the top edge */
+  .glass-ios::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      120% 60% at 50% -20%,
+      rgba(255, 255, 255, 0.16),
+      transparent 60%
+    );
+    pointer-events: none;
+  }
+
+  .theme-light .glass-ios {
+    background:
+      linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.65),
+        rgba(255, 255, 255, 0.35) 45%,
+        rgba(255, 255, 255, 0.6)
+      ),
+      var(--glass-bg);
+    box-shadow:
+      0 2px 8px rgba(17, 17, 19, 0.07),
+      0 16px 40px rgba(17, 17, 19, 0.1),
+      inset 0 1px 1px rgba(255, 255, 255, 0.95),
+      inset 0 -1px 1px rgba(17, 17, 19, 0.04);
+  }
+  .theme-light .glass-ios::before {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.95),
+      rgba(17, 17, 19, 0.05) 35%,
+      rgba(17, 17, 19, 0.04) 65%,
+      rgba(255, 255, 255, 0.7)
+    );
+  }
+
+  /* Active tab highlight: liquid-glass lens look (bright rim + red tint) as a
+     static, well-proportioned rounded rect hugging the tab — no motion. */
+  .tab-active-lens {
+    /* Crisp iOS-style glass capsule: a defined 1px specular ring + top-lit
+       highlight over a firm red tint. The reference pill has SHARP edges at
+       all times (including mid-flight) — soft/fuzzy edges read as a smear. */
+    background:
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.12),
+        rgba(255, 255, 255, 0.02) 40%,
+        rgba(255, 255, 255, 0.05)
+      ),
+      rgba(176, 30, 36, 0.32);
+    box-shadow:
+      inset 0 1px 1.5px rgba(255, 255, 255, 0.4),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+      inset 0 0 0 1.5px rgba(176, 30, 36, 0.2),
+      0 3px 10px rgba(0, 0, 0, 0.32);
+  }
+  .theme-light .tab-active-lens {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.6),
+        rgba(255, 255, 255, 0.28) 40%,
+        rgba(255, 255, 255, 0.42)
+      ),
+      rgba(176, 30, 36, 0.24);
+    box-shadow:
+      inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+      inset 0 0 0 1.5px rgba(176, 30, 36, 0.26),
+      0 3px 10px rgba(17, 17, 19, 0.14);
+  }
+
+  /* Scroll-driven reveal (used in the product detail modal). Native CSS
+     scroll-timeline: each element fades + slides up as it enters its scroll
+     container's view. No JS; degrades to fully-visible where unsupported or
+     under reduced motion. Elements already in view on open render at rest. */
+  @keyframes reveal-up {
+    from {
+      opacity: 0;
+      transform: translateY(26px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .reveal-on-scroll {
+        animation: reveal-up linear both;
+        animation-timeline: view();
+        animation-range: entry 2% cover 20%;
+      }
+    }
+  }
+
+  /* chat assistant typing indicator */
+  .chat-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--vkt-red-hot);
+    animation: chat-bounce 1s ease-in-out infinite;
+  }
+  @keyframes chat-bounce {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.5;
+    }
+    30% {
+      transform: translateY(-4px);
+      opacity: 1;
+    }
+  }
+
+  /* product detail panel entrance */
+  @keyframes vkt-pop {
+    from {
+      transform: translateY(14px) scale(0.985);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+  }
+  .vkt-pop {
+    animation: vkt-pop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shimmer::after {
+      animation: none;
+    }
+    .vkt-pop {
+      animation: none;
+    }
+    .chat-dot {
+      animation: none;
+    }
+  }
+}
+
+
+
+
+
